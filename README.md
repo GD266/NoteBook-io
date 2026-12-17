@@ -1,38 +1,53 @@
 # Notebook.io
 
-A quiet, lightweight notepad for the browser and Windows 11. Notes save
-automatically on your device — there are no accounts, no servers, and no sync.
+A quiet, locally saved writing workspace for the browser and Windows 11, styled
+like a premium writing browser. Notes save automatically on your device — there
+are no accounts, no servers, and no sync.
 
 ## Features
 
-- **Distraction-free editing** with a clean, flat interface in light, dark, or
-  system theme. The writing area gets the whole window — there is no side panel
-  to hide.
+- **Browser-inspired workspace** — a collapsible glass sidebar with Notebook.io
+  branding, a New Note button, search, Favorites, Recent notes, and Settings,
+  paired with a top navigation bar with note history (back/forward), the active
+  note title, favorite toggle, save indicator, and theme toggle.
+- **Focused writing canvas** — generous document typography, a floating
+  formatting toolbar that animates in while you edit, subtle focus accents, and
+  a status bar with word count, character count, last-saved state, copy, export,
+  and shortcuts.
+- **Liquid glass design** — deep charcoal dark theme and a light pearl theme,
+  translucent surfaces, soft ambient gradient motion, fine borders, and smooth
+  one-shot animations. Animation respects `prefers-reduced-motion`.
 - **Instant startup** — no splash screen or intro animation on web or desktop;
   the window appears as soon as it is launched.
-- **Light on resources** — no backdrop blur, decorative animation, or heavy
-  effects, so it stays smooth on low-powered devices.
+- **Light on resources** — blur is limited to a few floating glass surfaces, the
+  editor stays blur-free, motion uses transforms/opacity, and word counts are
+  deferred off the typing path.
 - **Installable and offline-ready** — install the PWA in a browser, or run the
   native Windows app. Both work without a network connection.
 - **Automatic local saves** after a short pause, when a note is blurred, and
-  before the tab closes. A save indicator in the top bar shows the current state.
-- **Note management** in one simple top bar (Windows 11 Notepad style): horizontally
-  scrolling note tabs for switching, renaming, and deleting, plus a white **+**
-  after the last tab to create a note — deletes happen instantly, with no
-  confirmation dialog. The save indicator, theme toggle, and settings button
-  live in the same bar; there is no separate brand bar.
-- **Rich text** via the formatting toolbar and keyboard shortcuts: bold, italic,
-  underline, H1/H2/paragraph styles, bulleted lists, and numbered lists.
+  before the tab closes. The top bar and status bar both show the save state.
+- **Complete note management** — create notes from the sidebar, switch with
+  sidebar items or back/forward history, search titles and note text, star
+  favorites, rename from the title or context menu, open a right-click context
+  menu, and delete with a confirmation dialog.
+- **Rich text** via the floating formatting toolbar and keyboard shortcuts:
+  bold, italic, underline, H1/H2/paragraph styles, bulleted lists, and numbered
+  lists.
 - **Clickable links** — pasted http(s) or `www.` URLs become blue links that open
   in your default browser.
 - **Live counts** for words and characters, plus relative edit times.
-- **Copy** rich and plain text to the clipboard, or download a note as `.txt`.
+- **Copy** rich and plain text to the clipboard, or export a note as `.txt`, with
+  animated toast feedback.
 - **Open `.txt` files** by double-clicking them on Windows. The text opens in a
   new note, and an already-running Notebook.io window receives the file instead
   of opening a second copy.
-- **Editor preferences** for typeface, text size, line spacing, and spellcheck.
-- **Accessible controls** with focus management, dialogs, keyboard navigation,
-  reduced-motion support, and a skip link.
+- **Editor preferences** for typeface, text size, line spacing, and spellcheck,
+  plus theme selection and a remembered sidebar state.
+- **Responsive layout** — desktop sidebar collapses smoothly, tablet and mobile
+  use an overlay drawer with scrim, and the editor, toolbar, and status bar adapt
+  without horizontal overflow.
+- **Accessible controls** with focus management, dialogs, context-menu keyboard
+  navigation, reduced-motion support, and a skip link.
 
 ## Download for Windows
 
@@ -164,26 +179,32 @@ npm run lint
 
 ## Keyboard shortcuts
 
-| Action               | Shortcut                        |
-| -------------------- | ------------------------------- |
-| Save now             | `Ctrl/Cmd + S`                  |
-| New note             | `Ctrl/Cmd + Alt + N`            |
-| Bold                 | `Ctrl/Cmd + B`                  |
-| Italic               | `Ctrl/Cmd + I`                  |
-| Underline            | `Ctrl/Cmd + U`                  |
-| Heading 1 / 2        | `Ctrl/Cmd + Alt + 1` / `2`      |
-| Paragraph            | `Ctrl/Cmd + Alt + 0`            |
-| Numbered / bulleted  | `Ctrl/Cmd + Shift + 7` / `8`    |
-| Shortcut reference   | `Ctrl/Cmd + /`                  |
+| Action                    | Shortcut                                   |
+| ------------------------- | ------------------------------------------ |
+| Save now                  | `Ctrl/Cmd + S`                             |
+| New note                  | `Ctrl/Cmd + Alt + N`                       |
+| Search notes              | `Ctrl/Cmd + K`                             |
+| Toggle sidebar            | `Ctrl/Cmd + \`                             |
+| Back / forward note       | `Alt + ←` / `Alt + →` (`Cmd + [` / `]` on macOS) |
+| Bold                      | `Ctrl/Cmd + B`                             |
+| Italic                    | `Ctrl/Cmd + I`                             |
+| Underline                 | `Ctrl/Cmd + U`                             |
+| Heading 1 / 2             | `Ctrl/Cmd + Alt + 1` / `2`                 |
+| Paragraph                 | `Ctrl/Cmd + Alt + 0`                       |
+| Numbered / bulleted       | `Ctrl/Cmd + Shift + 7` / `8`               |
+| Shortcut reference        | `Ctrl/Cmd + /`                             |
 
 ## Where notes live
 
 Everything is stored under the `notebook.io/v1` key in `localStorage`. In a
 browser or installed PWA, that is the site's storage. In the Windows app, it is
-the app's own WebView2 profile. Notes are **not** synced across devices, browsers,
-or the desktop app, and clearing the app's data removes them permanently. The
-Settings panel shows how much local storage your notes use. Download important
-notes if you need a separate copy.
+the app's own WebView2 profile. Each note keeps its favorite flag alongside its
+id, title, sanitized content, and timestamps; the sidebar collapse preference
+lives in settings. Older saved data loads unchanged with those values defaulted.
+Notes are **not** synced across devices, browsers, or the desktop app, and
+clearing the app's data removes them permanently. The Settings panel shows how
+much local storage your notes use. Download important notes if you need a
+separate copy.
 
 If saved data is ever unreadable, Notebook.io keeps the original payload under a
 `notebook.io/backup/…` key and starts with a fresh notebook.

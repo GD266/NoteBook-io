@@ -33,10 +33,13 @@ export function Dialog({
   const descriptionId = useId()
   const panelRef = useFocusTrap<HTMLDivElement>(open, onClose)
 
-  if (!open) return null
-
   return createPortal(
-    <div className="dialog-layer">
+    <div
+      className="dialog-layer"
+      data-state={open ? 'open' : 'closed'}
+      aria-hidden={open ? undefined : true}
+      inert={open ? undefined : true}
+    >
       <div className="dialog-backdrop" onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
@@ -45,7 +48,7 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={cn('dialog-panel panel', `dialog-${size}`)}
+        className={cn('dialog-panel glass-panel', `dialog-${size}`)}
         data-tone={tone}
       >
         <div className="dialog-head">

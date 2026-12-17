@@ -75,6 +75,7 @@ export function useNotebook() {
       content: '',
       createdAt: now,
       updatedAt: now,
+      favorite: false,
     }
 
     const current = dataRef.current
@@ -121,6 +122,7 @@ export function useNotebook() {
         content: safeContent,
         createdAt: now,
         updatedAt: now,
+        favorite: false,
       }
 
       const next: NotebookData = {
@@ -215,6 +217,25 @@ export function useNotebook() {
     [clearSaveTimer, commitData, writeSnapshot],
   )
 
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      const current = dataRef.current
+      let changed = false
+      const notes = current.notes.map((note) => {
+        if (note.id !== id) return note
+        changed = true
+        return { ...note, favorite: !note.favorite }
+      })
+      if (!changed) return
+
+      clearSaveTimer()
+      const next: NotebookData = { ...current, notes }
+      commitData(next)
+      writeSnapshot(next)
+    },
+    [clearSaveTimer, commitData, writeSnapshot],
+  )
+
   const updateSettings = useCallback(
     (patch: Partial<AppSettings>) => {
       const current = dataRef.current
@@ -289,6 +310,7 @@ export function useNotebook() {
     updateContent,
     updateTitle,
     deleteNote,
+    toggleFavorite,
     updateSettings,
     flushSave,
   }

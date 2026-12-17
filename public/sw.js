@@ -1,6 +1,6 @@
 /* Service worker for Notebook.io. Keeps the app shell available offline. */
 const CACHE_PREFIX = 'notebook-io-'
-const CACHE_VERSION = 'v1'
+const CACHE_VERSION = 'v2'
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`
 const ASSET_CACHE = `${CACHE_PREFIX}assets-${CACHE_VERSION}`
 

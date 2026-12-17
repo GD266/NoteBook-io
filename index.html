@@ -7,7 +7,7 @@
       name="description"
       content="Notebook.io is a quiet, locally saved writing space. Your notes stay on this device — no account, no cloud, no noise."
     />
-    <meta name="theme-color" content="#060607" />
+    <meta name="theme-color" content="#08090c" />
     <meta name="color-scheme" content="dark light" />
     <meta name="application-name" content="Notebook.io" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -26,8 +26,8 @@
       body {
         margin: 0;
         min-height: 100%;
-        background: #060607;
-        color: #e9e7e1;
+        background: #08090c;
+        color: #e8e6e1;
       }
       .no-script {
         display: grid;
@@ -43,12 +43,12 @@
         font-size: clamp(26px, 6vw, 40px);
         font-weight: 400;
         letter-spacing: -0.025em;
-        color: #f4f2ec;
+        color: #f6f4ef;
       }
       .no-script p {
         max-width: 44ch;
         margin: 14px auto 0;
-        color: #aaa9a3;
+        color: #ababb2;
         line-height: 1.65;
       }
     </style>
@@ -71,7 +71,7 @@
           root.dataset.theme = theme
           root.style.colorScheme = theme
           const meta = document.querySelector('meta[name="theme-color"]')
-          if (meta) meta.setAttribute('content', theme === 'light' ? '#f1efea' : '#060607')
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#eef0f4' : '#08090c')
         } catch {
           root.dataset.theme = 'dark'
         }

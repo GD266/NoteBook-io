@@ -12,29 +12,38 @@ interface Shortcut {
   keys: string
 }
 
-const groups: Array<{ title: string; shortcuts: Shortcut[] }> = [
-  {
-    title: 'Formatting',
-    shortcuts: [
-      { label: 'Bold', keys: formatShortcut('B') },
-      { label: 'Italic', keys: formatShortcut('I') },
-      { label: 'Underline', keys: formatShortcut('U') },
-      { label: 'Heading 1', keys: formatShortcut('1', { alt: true }) },
-      { label: 'Heading 2', keys: formatShortcut('2', { alt: true }) },
-      { label: 'Bulleted list', keys: formatShortcut('8', { shift: true }) },
-      { label: 'Numbered list', keys: formatShortcut('7', { shift: true }) },
-    ],
-  },
-  {
-    title: 'Notes',
-    shortcuts: [
-      { label: 'Save now', keys: formatShortcut('S') },
-      { label: 'New note', keys: formatShortcut('N', { alt: true }) },
-      { label: 'Keyboard shortcuts', keys: formatShortcut('/') },
-      { label: 'Close a dialog', keys: 'Esc' },
-    ],
-  },
-]
+function shortcutGroups(): Array<{ title: string; shortcuts: Shortcut[] }> {
+  const mac = isMacPlatform()
+
+  return [
+    {
+      title: 'Formatting',
+      shortcuts: [
+        { label: 'Bold', keys: formatShortcut('B') },
+        { label: 'Italic', keys: formatShortcut('I') },
+        { label: 'Underline', keys: formatShortcut('U') },
+        { label: 'Heading 1', keys: formatShortcut('1', { alt: true }) },
+        { label: 'Heading 2', keys: formatShortcut('2', { alt: true }) },
+        { label: 'Paragraph', keys: formatShortcut('0', { alt: true }) },
+        { label: 'Bulleted list', keys: formatShortcut('8', { shift: true }) },
+        { label: 'Numbered list', keys: formatShortcut('7', { shift: true }) },
+      ],
+    },
+    {
+      title: 'Workspace',
+      shortcuts: [
+        { label: 'Search notes', keys: formatShortcut('K') },
+        { label: 'New note', keys: formatShortcut('N', { alt: true }) },
+        { label: 'Toggle sidebar', keys: formatShortcut('\\') },
+        { label: 'Back to previous note', keys: mac ? '⌘[' : 'Alt + ←' },
+        { label: 'Forward to next note', keys: mac ? '⌘]' : 'Alt + →' },
+        { label: 'Save now', keys: formatShortcut('S') },
+        { label: 'Keyboard shortcuts', keys: formatShortcut('/') },
+        { label: 'Close a dialog or menu', keys: 'Esc' },
+      ],
+    },
+  ]
+}
 
 function Kbd({ keys }: { keys: string }) {
   const parts = isMacPlatform() ? Array.from(keys) : keys.split(' + ')
@@ -49,6 +58,8 @@ function Kbd({ keys }: { keys: string }) {
 }
 
 export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
+  const groups = shortcutGroups()
+
   return (
     <Dialog
       open={open}
@@ -70,7 +81,11 @@ export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
     >
       <div className="shortcuts-grid">
         {groups.map((group) => (
-          <section key={group.title} className="shortcut-group" aria-labelledby={`shortcut-${group.title}`}>
+          <section
+            key={group.title}
+            className="shortcut-group"
+            aria-labelledby={`shortcut-${group.title}`}
+          >
             <h3 id={`shortcut-${group.title}`} className="settings-section-title">
               {group.title}
             </h3>

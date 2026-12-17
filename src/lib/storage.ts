@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   fontSize: 17,
   lineSpacing: 'balanced',
   spellcheck: true,
+  sidebarCollapsed: false,
 }
 
 const THEMES: ThemePreference[] = ['dark', 'light', 'system']
@@ -68,6 +69,10 @@ function parseSettings(value: unknown): AppSettings {
     lineSpacing,
     spellcheck:
       typeof value.spellcheck === 'boolean' ? value.spellcheck : DEFAULT_SETTINGS.spellcheck,
+    sidebarCollapsed:
+      typeof value.sidebarCollapsed === 'boolean'
+        ? value.sidebarCollapsed
+        : DEFAULT_SETTINGS.sidebarCollapsed,
   }
 }
 
@@ -109,6 +114,7 @@ function parseNotes(value: unknown): Note[] {
       content,
       createdAt: rawCreatedAt,
       updatedAt: Math.max(rawCreatedAt, rawUpdatedAt),
+      favorite: candidate.favorite === true,
     })
   }
 

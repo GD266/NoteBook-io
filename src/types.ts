@@ -5,6 +5,7 @@ export interface Note {
   content: string
   createdAt: number
   updatedAt: number
+  favorite: boolean
 }
 
 export type ThemePreference = 'dark' | 'light' | 'system'
@@ -17,6 +18,7 @@ export interface AppSettings {
   fontSize: number
   lineSpacing: LineSpacing
   spellcheck: boolean
+  sidebarCollapsed: boolean
 }
 
 export interface NotebookData {

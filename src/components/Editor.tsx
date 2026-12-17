@@ -2,6 +2,7 @@ import type {
   ClipboardEvent,
   CSSProperties,
   DragEvent,
+  FocusEvent as ReactFocusEvent,
   KeyboardEvent,
   MouseEvent,
 } from 'react'
@@ -9,7 +10,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { isTauri } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { Copy, Download, Keyboard } from 'lucide-react'
-import type { AppSettings, BlockStyle, FormatState, Note } from '../types'
+import type {
+  AppSettings,
+  BlockStyle,
+  FormatState,
+  Note,
+  SaveStatus,
+} from '../types'
 import { findExternalLinks, normalizeExternalUrl } from '../lib/links'
 import { getTextStats, htmlToPlainText } from '../lib/text'
 import {
@@ -94,10 +101,16 @@ function sameFormatState(a: FormatState, b: FormatState): boolean {
 /** Word counts settle shortly after typing instead of on every keystroke. */
 const STATS_DELAY_MS = 180
 
+/** The fluid focus line flows while typing and settles once input pauses. */
+const TYPING_IDLE_MS = 700
+
 interface EditorProps {
   note: Note
   settings: AppSettings
   now: number
+  lastSavedAt: number | null
+  saveStatus: SaveStatus
+  saveError: string | null
   autoFocusTitle: boolean
   onTitleFocused: () => void
   onTitleChange: (title: string) => void
@@ -116,6 +129,9 @@ export function Editor({
   note,
   settings,
   now,
+  lastSavedAt,
+  saveStatus,
+  saveError,
   autoFocusTitle,
   onTitleFocused,
   onTitleChange,
@@ -128,12 +144,20 @@ export function Editor({
   const editorRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLInputElement>(null)
   const savedRangeRef = useRef<Range | null>(null)
+  const focusLineRef = useRef<HTMLDivElement>(null)
+  const focusBreathRef = useRef<Animation | null>(null)
+  const focusSettleRef = useRef<Animation | null>(null)
+  const reducedMotionRef = useRef<boolean | null>(null)
   const initialContentRef = useRef(note.content)
   const statsTimerRef = useRef<number | null>(null)
+  const typingTimerRef = useRef<number | null>(null)
+  const typingActiveRef = useRef(false)
 
   const [plainText, setPlainText] = useState(() => htmlToPlainText(note.content))
   const [empty, setEmpty] = useState(() => plainText.trim() === '')
   const [formatState, setFormatState] = useState<FormatState>(EMPTY_FORMAT)
+  const [editorFocused, setEditorFocused] = useState(false)
+  const [typing, setTyping] = useState(false)
 
   const stats = useMemo(() => getTextStats(plainText), [plainText])
 
@@ -143,9 +167,41 @@ export function Editor({
     '--editor-line-height': LINE_HEIGHTS[settings.lineSpacing],
   } as CSSProperties
 
+  const savedLabel =
+    saveStatus === 'error'
+      ? 'Not saved'
+      : saveStatus === 'saving'
+        ? 'Saving…'
+        : lastSavedAt
+          ? `Saved ${formatRelativeTime(lastSavedAt, now).toLowerCase()}`
+          : 'Saved automatically'
+
+  const savedTitle =
+    saveStatus === 'error'
+      ? (saveError ?? 'Changes could not be saved on this device.')
+      : saveStatus === 'saving'
+        ? 'Saving changes on this device…'
+        : lastSavedAt
+          ? `Last saved ${formatFullTimestamp(lastSavedAt)}`
+          : 'Changes save automatically on this device.'
+
+  const markTyping = useCallback(() => {
+    if (!typingActiveRef.current) {
+      typingActiveRef.current = true
+      setTyping(true)
+    }
+    if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current)
+    typingTimerRef.current = window.setTimeout(() => {
+      typingTimerRef.current = null
+      typingActiveRef.current = false
+      setTyping(false)
+    }, TYPING_IDLE_MS)
+  }, [])
+
   const syncFromDom = useCallback(() => {
     const editor = editorRef.current
     if (!editor) return
+    markTyping()
     const html = editor.innerHTML
 
     // Emptiness only needs a native text check; it must stay instant so the
@@ -161,7 +217,7 @@ export function Editor({
     }, STATS_DELAY_MS)
 
     onContentChange(html)
-  }, [onContentChange])
+  }, [markTyping, onContentChange])
 
   const rememberSelection = useCallback(() => {
     const editor = editorRef.current
@@ -272,9 +328,74 @@ export function Editor({
         window.clearTimeout(statsTimerRef.current)
         statsTimerRef.current = null
       }
+      if (typingTimerRef.current !== null) {
+        window.clearTimeout(typingTimerRef.current)
+        typingTimerRef.current = null
+      }
+      focusBreathRef.current?.cancel()
+      focusBreathRef.current = null
+      focusSettleRef.current?.cancel()
+      focusSettleRef.current = null
     },
     [],
   )
+
+  // Breathe the focus line while typing, then ease it back to rest once input pauses.
+  useEffect(() => {
+    const line = focusLineRef.current
+    if (!line || typeof line.animate !== 'function') return
+
+    if (reducedMotionRef.current === null) {
+      reducedMotionRef.current = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches
+    }
+    if (reducedMotionRef.current) return
+
+    if (typing) {
+      focusSettleRef.current?.cancel()
+      focusSettleRef.current = null
+      if (!focusBreathRef.current) {
+        focusBreathRef.current = line.animate(
+          [
+            { transform: 'scaleX(1) scaleY(1)' },
+            { transform: 'scaleX(1.035) scaleY(2.2)', offset: 0.5 },
+            { transform: 'scaleX(1) scaleY(1)' },
+          ],
+          { duration: 1600, iterations: Infinity, easing: 'ease-in-out' },
+        )
+      }
+      return
+    }
+
+    const breath = focusBreathRef.current
+    if (!breath) return
+    focusBreathRef.current = null
+
+    const currentTransform = window.getComputedStyle(line).transform
+    breath.cancel()
+
+    const settle = line.animate(
+      [
+        {
+          transform:
+            currentTransform && currentTransform !== 'none'
+              ? currentTransform
+              : 'scaleX(1) scaleY(1)',
+        },
+        { transform: 'scaleX(1) scaleY(1)' },
+      ],
+      { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    )
+    focusSettleRef.current = settle
+    settle.finished
+      .then(() => {
+        if (focusSettleRef.current === settle) focusSettleRef.current = null
+      })
+      .catch(() => {
+        // Cancelled because typing resumed; the next breath takes over.
+      })
+  }, [typing])
 
   const runCommand = useCallback(
     (command: string, value?: string) => {
@@ -433,6 +554,21 @@ export function Editor({
     window.open(href, '_blank', 'noopener,noreferrer')
   }
 
+  const handleShellBlur = (event: ReactFocusEvent<HTMLDivElement>) => {
+    const nextTarget = event.relatedTarget as Node | null
+    if (!nextTarget || !event.currentTarget.contains(nextTarget)) {
+      setEditorFocused(false)
+      if (typingActiveRef.current) {
+        typingActiveRef.current = false
+        setTyping(false)
+      }
+      if (typingTimerRef.current !== null) {
+        window.clearTimeout(typingTimerRef.current)
+        typingTimerRef.current = null
+      }
+    }
+  }
+
   const placeCaretAtEnd = () => {
     const editor = editorRef.current
     if (!editor) return
@@ -448,20 +584,21 @@ export function Editor({
   }
 
   return (
-    <div className="editor-shell" style={editorStyle}>
-      <FormattingToolbar
-        state={formatState}
-        onInline={handleInline}
-        onBlock={handleBlock}
-        onList={handleList}
-      />
+    <div
+      className="editor-shell"
+      style={editorStyle}
+      data-focused={editorFocused}
+      data-typing={typing}
+      onBlur={handleShellBlur}
+    >
+      <div ref={focusLineRef} className="editor-focus-line" aria-hidden="true" />
 
       <div className="editor-scroll scroll-area">
         <div className="editor-page">
           <div className="editor-kicker">
             <span className="editor-eyebrow">
               <span className="eyebrow-dot" aria-hidden="true" />
-              Local note
+              {note.favorite ? 'Favorite note' : 'Local note'}
             </span>
             <span
               className="editor-edited"
@@ -476,7 +613,10 @@ export function Editor({
             type="text"
             className="note-title-input"
             value={note.title}
-            onChange={(event) => onTitleChange(event.target.value)}
+            onChange={(event) => {
+              markTyping()
+              onTitleChange(event.target.value)
+            }}
             onBlur={onFlush}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -505,6 +645,7 @@ export function Editor({
               aria-placeholder="Begin writing…"
               spellCheck={settings.spellcheck}
               onInput={syncFromDom}
+              onFocus={() => setEditorFocused(true)}
               onClick={handleEditorClick}
               onKeyDown={handleEditorKeyDown}
               onPaste={handlePaste}
@@ -521,53 +662,70 @@ export function Editor({
         </div>
       </div>
 
-      <footer className="editor-footer">
+      <div className="floating-toolbar" data-visible={editorFocused} aria-hidden={!editorFocused}>
+        <FormattingToolbar
+          state={formatState}
+          onInline={handleInline}
+          onBlock={handleBlock}
+          onList={handleList}
+        />
+      </div>
+
+      <footer className="status-bar">
         <div
-          className="editor-stats"
+          className="status-stats"
           aria-label={`${stats.words} ${pluralize(stats.words, 'word')}, ${
             stats.characters
           } ${pluralize(stats.characters, 'character')}`}
         >
-          <span>
-            <strong>{formatNumber(stats.words)}</strong>{' '}
-            {pluralize(stats.words, 'word')}
+          <span className="status-stat">
+            <strong>{formatNumber(stats.words)}</strong>
+            <span className="status-stat-label"> {pluralize(stats.words, 'word')}</span>
           </span>
-          <span className="stats-divider" aria-hidden="true">
+          <span className="status-divider" aria-hidden="true">
             ·
           </span>
-          <span>
-            <strong>{formatNumber(stats.characters)}</strong>{' '}
-            {pluralize(stats.characters, 'character')}
+          <span className="status-stat">
+            <strong>{formatNumber(stats.characters)}</strong>
+            <span className="status-stat-label">
+              {' '}
+              {pluralize(stats.characters, 'character')}
+            </span>
           </span>
         </div>
 
-        <div className="editor-actions">
+        <div className="status-saved" data-state={saveStatus} title={savedTitle}>
+          <span className="status-saved-dot" aria-hidden="true" />
+          <span className="status-saved-text">{savedLabel}</span>
+        </div>
+
+        <div className="status-actions">
           <button
             type="button"
-            className="footer-button tip"
+            className="status-button tip"
             data-tip="Copy note text"
             data-tip-placement="top"
             aria-label="Copy note text"
             onClick={onCopy}
           >
             <Copy size={14} strokeWidth={1.9} aria-hidden="true" />
-            <span className="footer-button-label">Copy</span>
+            <span className="status-button-label">Copy</span>
           </button>
           <button
             type="button"
-            className="footer-button tip"
+            className="status-button tip"
             data-tip="Download as .txt"
             data-tip-placement="top"
             aria-label="Download note as text file"
             onClick={onDownload}
           >
             <Download size={14} strokeWidth={1.9} aria-hidden="true" />
-            <span className="footer-button-label">Download</span>
+            <span className="status-button-label">Export</span>
           </button>
-          <span className="footer-separator" aria-hidden="true" />
+          <span className="status-separator" aria-hidden="true" />
           <IconButton
             label="Keyboard shortcuts"
-            className="footer-icon-button"
+            className="status-icon-button"
             tipPlacement="top"
             onClick={onOpenShortcuts}
           >

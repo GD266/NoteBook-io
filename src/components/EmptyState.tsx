@@ -14,12 +14,13 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className="empty-state">
+      <div className="empty-aurora" aria-hidden="true" />
       <div className="empty-content">
         <div className="empty-mark" aria-hidden="true">
-          <Feather size={26} strokeWidth={1.5} />
+          <Feather size={25} strokeWidth={1.5} />
         </div>
 
-        <p className="empty-eyebrow">Your private notebook</p>
+        <p className="empty-eyebrow">Your private writing space</p>
         <h1 className="empty-title">
           A quieter place
           <br />
@@ -27,13 +28,13 @@ export function EmptyState({
         </h1>
         <p className="empty-copy">
           Capture a thought, sketch a plan, or simply start. Everything you write
-          is kept privately on this device.
+          stays privately on this device — no account, no cloud, no noise.
         </p>
 
         <div className="empty-actions">
-          <button type="button" className="button-primary" onClick={onCreateNote}>
+          <button type="button" className="button-primary empty-primary" onClick={onCreateNote}>
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
-            {hasNotes ? 'Create a note' : 'Create your first note'}
+            {hasNotes ? 'Create a note' : 'Start your first note'}
           </button>
           <span className="empty-shortcut" aria-hidden="true">
             <kbd>{formatShortcut('N', { alt: true })}</kbd>
@@ -42,7 +43,7 @@ export function EmptyState({
 
         <button type="button" className="text-button empty-shortcuts" onClick={onOpenShortcuts}>
           <Keyboard size={14} strokeWidth={1.8} />
-          View keyboard shortcuts
+          Browse keyboard shortcuts
         </button>
 
         <p className="empty-local">

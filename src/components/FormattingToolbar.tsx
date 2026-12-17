@@ -58,6 +58,7 @@ export function FormattingToolbar({
       <div className="toolbar-group" role="group" aria-label="Text style">
         <ToolbarButton
           label="Paragraph"
+          shortcut={formatShortcut('0', { alt: true })}
           active={state.block === 'p'}
           onClick={() => onBlock('p')}
         >
